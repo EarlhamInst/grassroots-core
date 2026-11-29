@@ -470,7 +470,7 @@ static bool SetResourceParameterValueFromJSON (DataResource **res_pp, const json
 	bool success_flag = false;
 	const json_t *value_p = json_object_get (param_json_p, key_s);
 
-	if ((value_p == NULL) && (json_is_null (value_p)))
+	if ((value_p == NULL) || (json_is_null (value_p)))
 		{
 			if (*res_pp)
 				{

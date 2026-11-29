@@ -224,6 +224,9 @@ DataResource *CloneDataResource (const DataResource * const src_p)
 
 	if (resource_p)
 		{
+			/* CopyDataResource () reads the destination's existing values so they must be initialised */
+			InitDataResource (resource_p);
+
 			if (CopyDataResource (src_p, resource_p))
 				{
 					return resource_p;
@@ -315,15 +318,25 @@ DataResource *GetDataResourceFromJSON (const json_t *json_p)
 
 					if (strcmp (protocol_s, PROTOCOL_INLINE_S) == 0)
 						{
+							/* Inline resources hold their data directly so it is required */
 							data_p = json_object_get (json_p, RESOURCE_DATA_S);
 
 							if (data_p)
 								{
-									if (SetDataResourceData (resource_p, data_p, true))
+									/*
+									 * data_p is a borrowed reference that belongs to json_p,
+									 * so the resource needs its own copy of it
+									 */
+									if (SetDataResourceData (resource_p, data_p, false))
 										{
 											return resource_p;
 										}
 								}
+						}
+					else
+						{
+							/* Other protocols, e.g. files and urls, just use the value */
+							return resource_p;
 						}
 
 					FreeDataResource (resource_p);

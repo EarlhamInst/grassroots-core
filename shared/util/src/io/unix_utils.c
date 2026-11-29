@@ -15,85 +15,27 @@
 #include "streams.h"
 
 
+
+
+static void GetUnixMatchingFilesPerDirectory (const char ** const patterns_ss, const bool full_path_flag, const bool recurse_flag, bool (*match_fn) (const void *data_p), LinkedList *entries_p);
+
+
+
 LinkedList *GetUnixMatchingFiles (const char ** const patterns_ss, const bool full_path_flag, const bool recurse_flag, bool (*match_fn) (const void *data_p))
 {
-	LinkedList *list_p = AllocateLinkedList (FreeStringListNode);
+	LinkedList *entries_p = AllocateLinkedList (FreeStringListNode);
 
-	if (list_p)
+	if (entries_p)
 		{
-			const char **pattern_ss = patterns_ss;
+			GetUnixMatchingFilesPerDirectory (patterns_ss, full_path_flag, recurse_flag, match_fn, entries_p);
 
-			while (*pattern_ss)
+			if (entries_p -> ll_size > 0)
 				{
-					char *filename_p = GetFilenameOnly (*pattern_ss);
-
-					if (filename_p)
-						{
-							char *path_p = GetPathOnly (*pattern_ss);
-
-							if (path_p)
-								{
-									DIR *dir_p = opendir (path_p);
-
-									if (dir_p)
-										{
-											struct dirent entry;
-											struct dirent *entry_p = &entry;
-											const int flags = FNM_CASEFOLD;
-
-											while ((entry_p = readdir (dir_p)) != NULL)
-												{
-													if ((fnmatch (filename_p, entry_p -> d_name, flags)) == 0)
-														{
-															if ((match_fn == NULL) || (match_fn (entry_p)))
-																{
-																	StringListNode *node_p = NULL;
-
-																	if (full_path_flag)
-																		{
-																			char *full_filename_s = MakeFilename (path_p, entry_p -> d_name);
-
-																			if (full_filename_s)
-																				{
-																					node_p = AllocateStringListNode (full_filename_s, MF_SHALLOW_COPY);
-																				}
-																		}
-																	else
-																		{
-																			node_p = AllocateStringListNode (entry_p -> d_name, MF_DEEP_COPY);
-																		}
-
-																	if (node_p)
-																		{
-																			LinkedListAddTail (list_p, (ListItem *) node_p);
-																		}
-																}
-
-
-														}
-												}
-
-											closedir (dir_p);
-										}
-
-									FreeMemory (path_p);
-								}
-
-							FreeMemory (filename_p);
-						}
-
-					++ pattern_ss;
-				}		/* while (*pattern_ss) */
-
-
-
-			if (list_p -> ll_size > 0)
-				{
-					return list_p;
+					return entries_p;
 				}
 			else
 				{
-					FreeLinkedList (list_p);
+					FreeLinkedList (entries_p);
 				}
 		}
 
@@ -189,5 +131,87 @@ bool UnixCopyToNewFile (const char * const src_filename_s, const char * const de
 		}
 
 	return success_flag;
+}
+
+
+
+
+
+static void GetUnixMatchingFilesPerDirectory (const char ** const patterns_ss, const bool full_path_flag, const bool recurse_flag, bool (*match_fn) (const void *data_p), LinkedList *entries_p)
+{
+	const char **pattern_ss = patterns_ss;
+
+	while (*pattern_ss)
+		{
+			char *filename_p = GetFilenameOnly (*pattern_ss);
+
+			if (filename_p)
+				{
+					char *path_p = GetPathOnly (*pattern_ss);
+
+					if (path_p)
+						{
+							DIR *dir_p = opendir (path_p);
+
+							if (dir_p)
+								{
+									struct dirent entry;
+									struct dirent *entry_p = &entry;
+
+									while ((entry_p = readdir (dir_p)) != NULL)
+										{
+								      if (entry_p -> d_type == DT_DIR)
+								      	{
+								      		if (recurse_flag)
+								      			{
+								      				GetUnixMatchingFilesPerDirectory (patterns_ss, full_path_flag, recurse_flag, match_fn, entries_p);
+								      			}
+								      	}
+								      else if (entry_p -> d_type == DT_REG)
+								      	{
+													const int flags = FNM_CASEFOLD;
+
+													if ((fnmatch (filename_p, entry_p -> d_name, flags)) == 0)
+														{
+															if ((match_fn == NULL) || (match_fn (entry_p)))
+																{
+																	StringListNode *node_p = NULL;
+
+																	if (full_path_flag)
+																		{
+																			char *full_filename_s = MakeFilename (path_p, entry_p -> d_name);
+
+																			if (full_filename_s)
+																				{
+																					node_p = AllocateStringListNode (full_filename_s, MF_SHALLOW_COPY);
+																				}
+																		}
+																	else
+																		{
+																			node_p = AllocateStringListNode (entry_p -> d_name, MF_DEEP_COPY);
+																		}
+
+																	if (node_p)
+																		{
+																			LinkedListAddTail (entries_p, & (node_p -> sln_node));
+																		}
+																}
+														}
+								      	}
+
+										}
+
+									closedir (dir_p);
+								}
+
+							FreeMemory (path_p);
+						}
+
+					FreeMemory (filename_p);
+				}
+
+			++ pattern_ss;
+		}		/* while (*pattern_ss) */
+
 }
 
