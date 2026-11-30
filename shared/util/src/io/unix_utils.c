@@ -169,7 +169,7 @@ static void GetUnixMatchingFilesPerDirectory (const char ** const patterns_ss, c
 								      	}
 								      else if (entry_p -> d_type == DT_REG)
 								      	{
-													const int flags = FNM_CASEFOLD;
+													const int flags = 0; //FNM_CASEFOLD;
 
 													if ((fnmatch (filename_p, entry_p -> d_name, flags)) == 0)
 														{
