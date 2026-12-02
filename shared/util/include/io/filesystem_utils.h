@@ -94,6 +94,19 @@ GRASSROOTS_UTIL_API bool CalculateFileInformation (const char * const path_s, Fi
 GRASSROOTS_UTIL_API char *GetFilenameOnly (const char * const full_path_to_file_s);
 
 
+
+/**
+ * Get the filename only from a given path.
+ *
+ * @param full_path_to_file_s The full path.
+ * @return A read-only string containing the filename only. If there was an
+ * error, then this will be <code>NULL</code>.
+ *
+ * @ingroup utility_group
+ */
+GRASSROOTS_UTIL_API const char *GetReadOnlyFilenameOnly (const char * const full_path_to_file_s);
+
+
 /**
  * Get the path to the parent directory only from a given path.
  *

@@ -22,8 +22,32 @@
 #include "string_utils.h"
 #include "linked_list.h"
 #include "string_linked_list.h"
+#include "streams.h"
+
 
 char *GetFilenameOnly (const char * const full_path_to_file)
+{
+	const char *filename_s = GetReadOnlyFilenameOnly (full_path_to_file);
+
+	if (filename_s)
+		{
+			char *local_filename_s = EasyCopyToNewString (filename_s);
+
+			if (local_filename_s)
+				{
+					return local_filename_s;
+				}
+			else
+				{
+					PrintErrors (STM_LEVEL_SEVERE, __FILE__, __LINE__, "EasyCopyToNewString () failed for \"%s\"", filename_s);
+				}
+		}
+
+	return NULL;
+}
+
+
+const char *GetReadOnlyFilenameOnly (const char * const full_path_to_file)
 {
 	const char FS_SEPARATOR = GetFileSeparatorChar ();
 	const char *last_sep_p = strrchr (full_path_to_file, FS_SEPARATOR);
@@ -34,12 +58,13 @@ char *GetFilenameOnly (const char * const full_path_to_file)
 
 			if (*last_sep_p != '\0')
 				{
-					return CopyToNewString (last_sep_p, 0, false);
+					return last_sep_p;
 				}
 		}
 
 	return NULL;
 }
+
 
 char *GetPathOnly (const char * const full_path_to_file)
 {
